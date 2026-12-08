@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  agente:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Obter auditores da organização
+        uses: actions/checkout@v4
+        with:
+          repository: mandasTeam/agent-author
+          ref: e63d2561be17a92a13da3e86c64b1f63dc84b420
+          path: .auditores
+          persist-credentials: false
+      - name: Auditar ficha e skills
+        run: |
+          python .auditores/skills/agent-author/scripts/auditar_agente.py agents/frontend-code.md
+          python .auditores/tools/auditar_skill.py skills/
+      - name: Os arquivos de Claude Code e Codex batem com a ficha
+        run: python tools/gerar_adaptadores.py --verificar
+      - name: Instalação portátil e num projeto
+        run: python -m unittest discover -s tests -v
+      - name: Os casos de avaliação são JSON válido
+        run: python -c "import glob, json; [json.load(open(p, encoding='utf-8')) for p in glob.glob('evals/frontend-code/*.json') + glob.glob('evals/frontend-code/dubles/*.json') + glob.glob('evals/frontend-code/pilots/tasks/*.json')]"
